@@ -100,10 +100,10 @@ function DesktopSidebar() {
 
       <div className="px-5 py-4 border-t border-slate-800/60 space-y-1">
         <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[10px] text-slate-500">Live data connected</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-sky-500/80" />
+          <span className="text-[10px] text-slate-500">FastAPI · DuckDB</span>
         </div>
-        <div className="text-[10px] text-slate-700">Powered by FastAPI · DuckDB</div>
+        <div className="text-[10px] text-slate-700">Charts load when the API has data</div>
       </div>
     </aside>
   )
@@ -152,8 +152,8 @@ function MobileSidebar() {
               <NavLinks onNav={() => setOpen(false)} />
               <div className="px-5 py-4 border-t border-slate-800/60">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[10px] text-slate-500">Live data connected</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500/80" />
+                  <span className="text-[10px] text-slate-500">FastAPI · DuckDB</span>
                 </div>
               </div>
             </motion.aside>

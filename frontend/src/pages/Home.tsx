@@ -71,7 +71,7 @@ export default function Home() {
   const [liveMode, setLiveMode] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
-  const { data: summary, loading, refetch } = useApi(api.summary)
+  const { data: summary, loading, error, refetch } = useApi(api.summary)
 
   useEffect(() => { if (summary) setLastUpdated(new Date()) }, [summary])
   useEffect(() => {
@@ -84,6 +84,19 @@ export default function Home() {
 
   return (
     <div className="flex flex-col gap-8 w-full pb-8">
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/35 bg-amber-950/35 px-4 py-3 text-sm text-amber-100/95"
+        >
+          <p className="font-semibold text-amber-50">Market data unavailable</p>
+          <p className="mt-1 text-[13px] text-amber-200/80">{error}</p>
+          <p className="mt-2 text-[11px] text-slate-500">
+            Deploy FastAPI with DuckDB at <code className="text-slate-400">DBT_DUCKDB_PATH</code> (persistent disk), run your pipeline, then refresh.
+          </p>
+        </div>
+      )}
 
       {/* ── Ticker tape ─────────────────────────────────────────── */}
       {summary?.top_movers && (
