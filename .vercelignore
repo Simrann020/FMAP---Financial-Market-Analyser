@@ -1,0 +1,4 @@
+# Vercel only hosts the static frontend. Ignore root Python deps so Vercel does not
+# run `pip`/`uv` on requirements.txt (PySpark/Torch/etc.) after the Vite build.
+requirements.txt
+requirements-api.txt

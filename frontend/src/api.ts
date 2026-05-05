@@ -5,10 +5,16 @@ import type {
 } from './types'
 import { cacheGet, cacheSet } from './lib/cache'
 
-const BASE = '/api'
+/** Build request URL. Local dev: same-origin `/api/...` (Vite proxy → FastAPI). Production: set `VITE_API_URL` to your Render API origin (no trailing slash). */
+function apiUrl(path: string): URL {
+  const p = path.startsWith('/') ? path : `/${path}`
+  const remote = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/$/, '')
+  if (remote) return new URL(p, `${remote}/`)
+  return new URL(`/api${p}`, window.location.origin)
+}
 
 async function get<T>(path: string, params?: Record<string, string | number>): Promise<T> {
-  const url = new URL(BASE + path, window.location.origin)
+  const url = apiUrl(path)
   if (params) {
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)))
   }

@@ -38,5 +38,5 @@ services:
         source: /*
         destination: /index.html
     envVars:
-      - key: VITE_API_BASE
-        value: https://fmap-api.onrender.com   # update to your actual API URL
+      - key: VITE_API_URL
+        value: https://fmap-api.onrender.com
