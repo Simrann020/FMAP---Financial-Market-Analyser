@@ -1,0 +1,45 @@
+name: financial_market_platform
+version: "1.0.0"
+config-version: 2
+
+profile: financial_market_platform
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  silver_path: "s3://market-lake/silver/prices/"
+
+# Runs once before any model — creates a DuckDB secret so the delta extension's
+# object_store (Rust) picks up MinIO credentials instead of hitting AWS IMDSv2.
+on-run-start:
+  - >
+    CREATE OR REPLACE SECRET fmap_minio (
+      TYPE S3,
+      KEY_ID '{{ env_var("MINIO_ROOT_USER", "minioadmin") }}',
+      SECRET '{{ env_var("MINIO_ROOT_PASSWORD", "minioadmin123") }}',
+      ENDPOINT '{{ env_var("MINIO_ENDPOINT", "localhost:9000") }}',
+      USE_SSL false,
+      URL_STYLE 'path',
+      SCOPE 's3://'
+    )
+
+models:
+  financial_market_platform:
+    +materialized: view
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+    reporting:
+      +schema: reporting
+      +materialized: table

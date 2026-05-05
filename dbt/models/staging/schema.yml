@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: stg_prices
+    description: "Cleaned OHLCV events from the silver Delta Lake layer."
+    columns:
+      - name: ticker
+        description: "Ticker symbol (e.g. AAPL, BTC-USD)"
+        tests:
+          - not_null
+      - name: timestamp
+        description: "Bar timestamp (UTC)"
+        tests:
+          - not_null
+      - name: trade_date
+        description: "Calendar date of the bar"
+        tests:
+          - not_null
+      - name: open
+        tests:
+          - not_null
+      - name: high
+        tests:
+          - not_null
+      - name: low
+        tests:
+          - not_null
+      - name: close
+        tests:
+          - not_null
+      - name: volume
+        tests:
+          - not_null
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["stock", "crypto"]

@@ -1,0 +1,12 @@
+# Minimal deps for the FastAPI service (api + ml imports for /predict and /shap).
+# Full pipeline deps stay in requirements.txt.
+duckdb>=0.10.0
+pandas>=2.0
+numpy>=1.24
+fastapi>=0.100
+uvicorn[standard]>=0.23
+# torch: installed in Dockerfile.api via CPU wheel index (smaller image; avoids CUDA bundles in Linux ARM builds)
+mlflow>=2.0
+scikit-learn>=1.3
+shap>=0.44
+plotly>=5.18

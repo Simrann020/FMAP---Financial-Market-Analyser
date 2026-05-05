@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: mart_technical_indicators
+    description: >
+      Technical indicator mart built on fact_prices.
+      Includes RSI(14), MACD(12,26,9), Bollinger Bands(20), and EMA(50).
+      Rows with fewer historical periods than the indicator window will have NULL values.
+    columns:
+      - name: ticker
+        tests:
+          - not_null
+      - name: timestamp
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
+      - name: close
+        tests:
+          - not_null
+      - name: rsi_signal
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["overbought", "oversold", "neutral"]
+      - name: macd_signal_label
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["bullish", "bearish", "neutral"]
+      - name: ema50_position
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["above_ema50", "below_ema50", "at_ema50"]

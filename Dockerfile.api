@@ -1,0 +1,19 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# shap / sklearn wheels sometimes need a compiler on slim images
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-api.txt /tmp/requirements-api.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r /tmp/requirements-api.txt
+
+EXPOSE 8000
+
+# docker-compose mounts the repo at /app; this default is for running the image without a bind mount.
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

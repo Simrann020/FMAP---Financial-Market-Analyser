@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Node / frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.parcel-cache/
+
+# Local / IDE
+.claude/settings.local.json
+
+# Local data & experiments (regenerate locally)
+*.duckdb
+*.duckdb.wal
+mlruns/
+
+# dbt
+dbt/target/
+dbt/logs/
+
+# Spark / notebooks
+metastore_db/
+derby.log
+
+# Build and logs
+build/
+dist/
+*.egg-info/
+logs/*
+!logs/.gitkeep
+
+# Airflow
+airflow.db
+airflow-webserver.pid
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

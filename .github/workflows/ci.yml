@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Smoke health script import
+        run: |
+          python -m py_compile health_check.py
+
+      - name: Smoke pipeline Phase 3 modules
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python -m py_compile pipeline/spark_delta.py pipeline/dq_suite.py pipeline/silver_clean.py
+
+      - name: Validate dbt scaffold
+        run: |
+          test -f dbt/dbt_project.yml

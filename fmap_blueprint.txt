@@ -1,0 +1,328 @@
+Financial Market Analytics Platform
+End-to-End Build Blueprint & AI Prompt Guide
+Real-time streaming  ·  Delta Lake  ·  dbt  ·  LSTM  ·  MLflow  ·  Claude API  ·  Plotly Dash
+
+6–8 Weeks
+Advanced Level
+12+ Technologies
+Prompt-Ready
+
+How to use this document
+This blueprint gives you a phase-by-phase build plan for the Financial Market Analytics Platform. Each phase has a ready-to-paste prompt you can give to any AI assistant (Claude, ChatGPT, Gemini, etc.) to get working code, explanations, or architecture decisions for that exact phase.
+Work through each phase in order. Paste the prompt, get the code, build it, then move to the next phase. You do not need to read this entire document before starting — just go phase by phase.
+
+Master context prompt
+Paste this once at the start of a new conversation with any AI before using the phase prompts. It sets up the full project context so the AI understands what you are building.
+
+I am building a Financial Market Analytics Platform — an end-to-end data engineering and analytics project. The stack is: Kafka for event streaming, Apache Spark Structured Streaming, Delta Lake on MinIO for bronze/silver/gold medallion storage, dbt Core with DuckDB for SQL transformations, Great Expectations for data quality, Apache Airflow for orchestration, Python with Pandas and TA-Lib for technical indicators, Prophet and SciPy for statistical analysis, PyTorch LSTM for price forecasting, Isolation Forest for anomaly detection, MLflow for experiment tracking, SHAP for explainability, Claude API for AI-written daily market briefs, FastAPI for serving predictions, Plotly Dash for the dashboard, and Docker Compose to run everything locally. The project ingests live stock and crypto prices, processes them through a lakehouse pipeline, computes technical indicators, runs ML models, and generates a daily AI-written report. I will ask you to help me build each phase step by step. Please keep all code in Python unless I specify otherwise. Always use meaningful variable names, add brief inline comments, and structure code so it is modular and testable.
+
+
+Full technology stack
+Layer
+Tool
+Purpose
+Cost
+Ingestion
+Apache Kafka
+Message broker — one topic per ticker (BTC-USD, AAPL, etc.)
+Free
+Ingestion
+Polygon.io API
+Live + historical stock and crypto OHLCV prices via REST/WebSocket
+Free tier
+Ingestion
+yfinance
+Yahoo Finance Python wrapper for bulk historical data loading
+Free
+Storage
+Delta Lake
+ACID transactions, schema evolution, time travel on medallion layers
+Free
+Storage
+MinIO
+Local S3-compatible object storage hosting all Delta tables
+Free
+Storage
+Apache Spark
+PySpark reads/writes Delta Lake and runs Structured Streaming jobs
+Free
+Storage
+DuckDB
+Fast analytical SQL on Delta/Parquet files for gold layer queries
+Free
+Transform
+dbt Core
+SQL models: fact_prices, dim_tickers, technical indicator marts
+Free
+Transform
+Great Expectations
+Data quality suites gating bronze → silver promotion
+Free
+Transform
+Apache Airflow
+Orchestrates all DAGs: streaming, dbt runs, ML retraining, reports
+Free
+Analysis
+Pandas + NumPy
+Time-series manipulation, rolling windows, returns calculation
+Free
+Analysis
+TA-Lib / pandas-ta
+Technical indicators: RSI, MACD, Bollinger Bands, EMA
+Free
+Analysis
+Prophet
+Facebook time-series forecasting for longer-horizon price trends
+Free
+Analysis
+SciPy + Statsmodels
+Statistical tests, volatility clustering, normality checks on returns
+Free
+ML
+PyTorch (LSTM)
+24-hour price trend forecasting on rolling OHLCV windows
+Free
+ML
+Isolation Forest
+Real-time anomaly detection on price and volume spikes
+Free
+ML
+MLflow
+Experiment tracking, model registry, LSTM checkpoint versioning
+Free
+ML
+SHAP
+Feature importance for model predictions — visualized in dashboard
+Free
+AI
+Claude API
+Writes plain-language daily market brief from structured SQL output
+Pay-per-use
+AI
+FPDF2
+Generates formatted PDF report with charts and AI narrative
+Free
+Serving
+FastAPI
+REST API: /predict, /anomalies, /summary endpoints
+Free
+Serving
+Plotly Dash
+Interactive dashboard: candlestick charts, anomaly flags, SHAP plots
+Free
+Serving
+Metabase
+Business BI layer on DuckDB gold — KPI cards, trend charts
+Free
+Infra
+Docker Compose
+Runs entire stack locally in one command
+Free
+Infra
+GitHub Actions
+CI: runs dbt tests + Great Expectations on every PR
+Free
+
+
+Build phases
+Each phase below includes the exact prompt to paste into any AI assistant. The prompts are self-contained — the AI will understand what to build from the prompt alone (especially if you paste the master context first).
+
+1
+Foundation & Docker setup
+Weeks 1–2
+Goal
+Full local stack running in Docker
+Tasks
+	•	Create docker-compose.yml with services: Kafka + Zookeeper, Spark, MinIO, Airflow, DuckDB, Metabase
+	•	Set up project folder structure: /ingestion, /pipeline, /dbt, /ml, /reporting, /api, /dashboard
+	•	Create .env file with all API keys and service credentials
+	•	Write a health-check script that confirms all services are running
+	•	Set up GitHub repo with .gitignore, README skeleton, and GitHub Actions workflow file
+Stack
+Docker Compose  ·  Kafka  ·  Spark  ·  MinIO  ·  Airflow  ·  GitHub Actions
+Prompt
+"I am starting Phase 1 of the Financial Market Analytics Platform. Generate a complete docker-compose.yml that runs Kafka with Zookeeper, Apache Spark, MinIO, Apache Airflow, and Metabase — all connected on the same Docker network. Also generate the full project folder structure with an __init__.py in each folder, a .env.example file listing all required environment variables, and a Python health_check.py script that confirms each service is reachable."
+
+2
+Kafka ingestion + bronze layer
+Weeks 2–3
+Goal
+Live price events flowing into Delta bronze tables
+Tasks
+	•	Write a Python Kafka producer that polls Polygon.io every 10 seconds and publishes OHLCV JSON events to topics: prices.stocks and prices.crypto
+	•	Write a yfinance batch loader that seeds 2 years of historical OHLCV data into MinIO as Parquet files
+	•	Write a Spark Structured Streaming job that consumes Kafka topics and writes to Delta Lake bronze tables with schema enforcement
+	•	Add a dead-letter topic for malformed events
+	•	Configure Spark checkpointing so the stream recovers on restart
+Stack
+Kafka  ·  Polygon.io API  ·  yfinance  ·  PySpark  ·  Delta Lake  ·  MinIO
+Prompt
+"I am building Phase 2 of the Financial Market Analytics Platform. Write a Python Kafka producer using confluent-kafka that polls the Polygon.io REST API for OHLCV data every 10 seconds for a configurable list of tickers (e.g. AAPL, BTC-USD) and publishes JSON events to Kafka topics prices.stocks and prices.crypto. Then write a PySpark Structured Streaming job that consumes these topics and writes to Delta Lake bronze tables on MinIO at s3a://market-lake/bronze/prices/, with schema enforcement and a dead-letter path at s3a://market-lake/bronze/dead-letter/ for malformed records. Include Spark checkpoint configuration."
+
+3
+Silver layer + data quality
+Week 3
+Goal
+Cleaned, validated data ready for modeling
+Tasks
+	•	Write PySpark cleaning job: dedup on (ticker, timestamp), cast types, fill nulls with forward-fill, filter rows where volume = 0
+	•	Add derived columns: daily_return (pct change), log_return, vwap (volume-weighted average price)
+	•	Write a Great Expectations suite with 6+ expectations: no nulls on price/volume, price > 0, timestamp within last 7 days, volume > 0, ticker in allowed list
+	•	Wire the GE suite as a gate — only promote to silver if all expectations pass
+	•	Add Slack webhook alerting when a suite fails
+Stack
+PySpark  ·  Delta Lake  ·  Great Expectations  ·  Slack API
+Prompt
+"I am building Phase 3 of the Financial Market Analytics Platform. Write a PySpark job that reads from the Delta Lake bronze table at s3a://market-lake/bronze/prices/, deduplicates on (ticker, timestamp), casts all columns to correct types, forward-fills nulls, removes rows with volume = 0, and adds three derived columns: daily_return (percentage change from previous close), log_return (natural log of daily_return + 1), and vwap (sum of price * volume / sum of volume per day per ticker). Then write a Great Expectations suite with at least 6 expectations gating promotion to silver at s3a://market-lake/silver/prices/. Include a Slack webhook notification function that fires when any expectation fails."
+
+4
+dbt gold layer
+Week 4
+Goal
+Star schema with technical indicators ready for analytics
+Tasks
+	•	Create dbt project connected to DuckDB reading from silver Delta tables
+	•	Build models: dim_tickers (ticker, name, sector, exchange), dim_dates (date, day_of_week, is_market_day), fact_prices (all silver columns + FK to dims)
+	•	Build mart: mart_technical_indicators — RSI(14), MACD, Bollinger Bands (20-day), EMA(50) computed as SQL window functions
+	•	Add dbt tests: not_null, unique, accepted_values on all key columns
+	•	Add dbt docs and expose lineage graph
+	•	Create Airflow DAG that runs dbt on a daily schedule after silver promotion
+Stack
+dbt Core  ·  DuckDB  ·  Airflow  ·  SQL
+Prompt
+"I am building Phase 4 of the Financial Market Analytics Platform. Create a complete dbt project with DuckDB as the adapter that reads from Silver Delta Lake tables. Build these models: dim_tickers (ticker, name, sector, exchange), dim_dates (date, day_of_week, week_of_year, is_market_day), fact_prices (joins to both dims, all price/volume/return columns), and mart_technical_indicators (RSI 14-period, MACD with signal line, Bollinger Bands 20-day, EMA 50-period — all computed as SQL window functions). Add dbt schema.yml with not_null and unique tests on all primary keys. Also write an Airflow DAG that triggers the dbt run daily at 6am UTC after the silver promotion step."
+
+5
+Analytics layer
+Week 5
+Goal
+Statistical insights and visualizations
+Tasks
+	•	Write a rolling correlation analysis notebook: 30-day rolling correlations between selected tickers, visualized as a heatmap
+	•	Write a volatility clustering notebook: GARCH-style rolling std analysis, identify high-volatility regimes
+	•	Use Prophet to decompose price trends + weekly seasonality for 3 tickers; plot trend + seasonality components
+	•	Write a returns distribution analysis: histogram, Q-Q plot, Sharpe ratio, max drawdown calculator
+	•	Package all analyses as Python functions importable by the Airflow DAG and the dashboard
+Stack
+Pandas  ·  Prophet  ·  SciPy  ·  TA-Lib  ·  Matplotlib
+Prompt
+"I am building Phase 5 of the Financial Market Analytics Platform. Write a Python analytics module (analytics/market_analysis.py) with these functions, all reading from DuckDB gold layer: (1) rolling_correlation(tickers, window=30) — returns a DataFrame of rolling pairwise correlations; (2) volatility_regimes(ticker, window=20) — returns rolling standard deviation with high/low regime labels; (3) trend_decomposition(ticker) — uses Facebook Prophet to decompose price into trend + weekly seasonality and returns forecast dataframe; (4) returns_stats(ticker) — returns a dict with Sharpe ratio, max drawdown, annualised return, and volatility. Each function should include type hints and a docstring. Also generate sample Plotly charts for each function output."
+
+6
+ML models
+Week 6
+Goal
+Forecasting and anomaly detection with explainability
+Tasks
+	•	Build PyTorch LSTM model: input = 30-day rolling window of [close, volume, RSI, MACD, BB_upper, BB_lower], output = next-day direction (up/down) probability
+	•	Train on 18 months historical data, validate on last 6 months, evaluate with AUC and F1
+	•	Build Isolation Forest anomaly detector on [price_change_pct, volume_change_pct, volatility] — flag top 1% as anomalies
+	•	Log all experiments to MLflow: hyperparameters, metrics, model artifacts
+	•	Add SHAP TreeExplainer for the LSTM (via surrogate) — plot top-5 most important features
+	•	Write Airflow DAG that retrains both models weekly with latest data
+Stack
+PyTorch  ·  Isolation Forest  ·  MLflow  ·  SHAP  ·  Airflow
+Prompt
+"I am building Phase 6 of the Financial Market Analytics Platform. Build a PyTorch LSTM binary classifier that takes a 30-day rolling window of features [close_price, volume, rsi_14, macd, bb_upper, bb_lower] and predicts next-day price direction (1 = up, 0 = down). Train on 18 months of data from DuckDB gold layer, validate on the last 6 months, log all runs to MLflow including hyperparameters, AUC, F1, and the model artifact. Then build a scikit-learn Isolation Forest anomaly detector using features [daily_return, volume_change_pct, rolling_volatility_20d] — save anomaly scores back to a DuckDB table. Add SHAP force plots using a gradient boosting surrogate model to explain the LSTM outputs. Finally write an Airflow DAG that retrains both models every Sunday at 2am UTC."
+
+7
+AI reporting pipeline
+Week 7
+Goal
+Automated daily PDF market brief
+Tasks
+	•	Write SQL query that pulls: top 5 movers, anomaly count, average RSI per sector, LSTM confidence summary
+	•	Write function that sends this structured data to Claude API and returns a 3-paragraph plain-language market brief
+	•	Use FPDF2 to generate a formatted PDF: cover page, KPI table, 2 charts, AI narrative section, footer with date
+	•	Add Plotly chart export (PNG) for inclusion in the PDF: candlestick + anomaly overlay for top mover
+	•	Write Airflow DAG that runs at 7am daily: SQL → Claude API → PDF → email via SMTP
+	•	Test with 5 different market scenarios to ensure report quality is consistent
+Stack
+Claude API  ·  FPDF2  ·  Plotly  ·  Airflow  ·  SMTP
+Prompt
+"I am building Phase 7 of the Financial Market Analytics Platform. Write a Python reporting module (reporting/daily_brief.py) that: (1) runs a SQL query against DuckDB to extract top 5 price movers, anomaly count, average RSI by sector, and LSTM model confidence scores; (2) formats this as a structured JSON payload and sends it to the Claude API (claude-sonnet-4-5) asking it to write a 3-paragraph plain-language daily market brief summarising what happened, what the ML signals say, and what to watch tomorrow; (3) uses FPDF2 to generate a PDF report with a cover page, a KPI summary table, a Plotly candlestick chart exported as PNG, the AI-written narrative, and a footer with the date; (4) sends the PDF via smtplib to a configurable recipient list. Also write the Airflow DAG that orchestrates this pipeline at 7am UTC daily."
+
+8
+Dashboard + deployment
+Week 8
+Goal
+Live demo URL, polished README
+Tasks
+	•	Build Plotly Dash app with 4 pages: Overview (KPI cards + market summary), Price Explorer (interactive candlestick + indicators), ML Insights (LSTM forecast + SHAP plots), Anomaly Log (table of flagged events)
+	•	Connect Dash to FastAPI backend for live prediction endpoint calls
+	•	Add Metabase dashboard connected to DuckDB gold: 6 KPI cards, trend charts, anomaly count over time
+	•	Deploy FastAPI + Dash to Render free tier — generate a public demo URL
+	•	Write README.md: project overview, architecture diagram description, setup instructions, demo GIF instructions
+	•	Record a 2-minute demo video walking through the full pipeline end-to-end
+Stack
+Plotly Dash  ·  FastAPI  ·  Metabase  ·  Render  ·  Docker
+Prompt
+"I am building Phase 8 of the Financial Market Analytics Platform. Create a complete Plotly Dash application (dashboard/app.py) with 4 pages using dash_bootstrap_components: (1) Overview page with 4 KPI metric cards (total tickers tracked, anomalies today, LSTM accuracy last 7 days, top mover) and a 7-day market summary chart; (2) Price Explorer page with an interactive candlestick chart with RSI and MACD subplots and a ticker/date-range selector; (3) ML Insights page showing LSTM next-day predictions with confidence bands and a SHAP bar chart of top 5 features; (4) Anomaly Log page with a sortable DataTable of all flagged anomalies. Also write a FastAPI main.py with endpoints /predict, /anomalies, and /health. Include a Render render.yaml deployment config for the FastAPI app."
+
+
+Quick-reference prompts
+Use these anytime you get stuck on a specific topic within the project.
+
+Debugging & troubleshooting
+KAFKA NOT RECEIVING MESSAGES
+My Kafka producer for the Financial Market Analytics Platform is running but I see 0 messages in the topic prices.stocks. Here is my producer code: [paste code]. Here is the error I see: [paste error]. Please diagnose the issue and provide a corrected version.
+
+SPARK DELTA WRITE FAILING
+My PySpark Structured Streaming job for the Financial Market Analytics Platform is failing when writing to Delta Lake on MinIO. Here is the full stack trace: [paste error]. Here is my Spark session config: [paste config]. Please fix the issue.
+
+Architecture decisions
+DELTA LAKE VS APACHE ICEBERG
+In the Financial Market Analytics Platform, should I use Delta Lake or Apache Iceberg for the medallion lakehouse? I am running locally on MinIO with Spark and DuckDB. Compare both options for this specific setup and give me a clear recommendation.
+
+LSTM VS TRANSFORMER FOR FORECASTING
+For the ML layer of the Financial Market Analytics Platform, should I use an LSTM or a Transformer (e.g. Temporal Fusion Transformer) for 24-hour price direction forecasting? I have 2 years of daily OHLCV + technical indicator data for 20 tickers. Compare both and give a recommendation.
+
+Optimisation
+SPEED UP DUCKDB QUERIES
+My dbt mart_technical_indicators model on DuckDB is taking 40 seconds to run on 2 years of data for 20 tickers. Here is the SQL: [paste SQL]. How do I optimise it? Suggest indexing, partitioning, or query rewrites.
+
+REDUCE KAFKA LAG
+My Spark Structured Streaming consumer in the Financial Market Analytics Platform has 5000+ message lag on the prices.crypto topic. My current triggerInterval is 30 seconds. How do I tune Spark streaming throughput to reduce lag?
+
+
+Folder structure
+Reference this when setting up your repo in Phase 1.
+
+financial-market-platform/
+├── ingestion/
+│   ├── producer.py          # Kafka producer — Polygon.io poller
+│   ├── historical_loader.py # yfinance batch seed loader
+│   └── schemas.py           # Pydantic event schemas
+├── pipeline/
+│   ├── bronze_stream.py     # Spark Structured Streaming → bronze Delta
+│   ├── silver_clean.py      # PySpark cleaning → silver Delta
+│   └── dq_suite.py          # Great Expectations suite definitions
+├── dbt/
+│   ├── models/
+│   │   ├── staging/         # Raw silver → typed staging models
+│   │   ├── marts/           # fact_prices, dim_tickers, dim_dates
+│   │   └── reporting/       # mart_technical_indicators
+│   ├── tests/
+│   └── dbt_project.yml
+├── analytics/
+│   └── market_analysis.py   # Rolling correlation, volatility, Prophet
+├── ml/
+│   ├── lstm_model.py        # PyTorch LSTM definition + training loop
+│   ├── anomaly_detector.py  # Isolation Forest training + scoring
+│   ├── shap_explainer.py    # SHAP surrogate explainer
+│   └── train_dag.py         # Airflow weekly retrain DAG
+├── reporting/
+│   ├── daily_brief.py       # Claude API + FPDF2 report generator
+│   └── report_dag.py        # Airflow daily report DAG
+├── api/
+│   └── main.py              # FastAPI /predict /anomalies /health
+├── dashboard/
+│   └── app.py               # Plotly Dash multi-page app
+├── dags/                    # All Airflow DAG files
+├── tests/                   # Pytest unit + integration tests
+├── docker-compose.yml
+├── .env.example
+├── requirements.txt
+└── README.md
+
+Good luck — paste the master context prompt first, then go phase by phase. You will have a working platform within 8 weeks.

@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: dim_tickers
+    description: "Ticker dimension — one row per tracked asset."
+    columns:
+      - name: ticker
+        tests:
+          - not_null
+          - unique
+      - name: name
+        tests:
+          - not_null
+      - name: sector
+        tests:
+          - not_null
+      - name: exchange
+        tests:
+          - not_null
+
+  - name: dim_dates
+    description: "Date dimension spanning the full range of loaded price data."
+    columns:
+      - name: date
+        tests:
+          - not_null
+          - unique
+      - name: is_market_day
+        tests:
+          - not_null
+
+  - name: fact_prices
+    description: "Core fact table — OHLCV + derived metrics joined to both dims."
+    columns:
+      - name: ticker
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
+      - name: timestamp
+        tests:
+          - not_null
+      - name: open
+        tests:
+          - not_null
+      - name: high
+        tests:
+          - not_null
+      - name: low
+        tests:
+          - not_null
+      - name: close
+        tests:
+          - not_null
+      - name: volume
+        tests:
+          - not_null
+      - name: sector
+        tests:
+          - not_null
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["stock", "crypto"]

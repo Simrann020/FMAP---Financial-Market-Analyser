@@ -1,0 +1,162 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.3
+    container_name: fmap-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - fmap-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.3
+    container_name: fmap-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - fmap-net
+
+  minio:
+    image: minio/minio:RELEASE.2024-02-17T01-15-57Z
+    container_name: fmap-minio
+    command: server /data --console-address ":9001"
+    env_file:
+      - .env
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - fmap-net
+
+  spark:
+    image: apache/spark:3.5.1
+    container_name: fmap-spark
+    working_dir: /opt/fmap
+    env_file:
+      - .env
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      PYTHONPATH: /opt/fmap
+      # Override host-oriented .env: Spark jobs run in this container, not on the Mac.
+      SPARK_S3A_ENDPOINT: http://minio:9000
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+      # Spark driver UI for spark-submit jobs (e.g. phase3 silver) — only up while the job runs
+      - "4040:4040"
+    volumes:
+      - ./:/opt/fmap
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "0.0.0.0", "--port", "7077", "--webui-port", "8080"]
+    depends_on:
+      - minio
+      - kafka
+    networks:
+      - fmap-net
+
+  airflow:
+    image: apache/airflow:2.9.0-python3.11
+    container_name: fmap-airflow
+    env_file:
+      - .env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      _PIP_ADDITIONAL_REQUIREMENTS: "apache-airflow-providers-cncf-kubernetes==7.14.0 dbt-core dbt-duckdb"
+      DBT_DUCKDB_PATH: /opt/fmap/fmap_gold.duckdb
+      MINIO_ENDPOINT: minio:9000
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+      - ./:/opt/fmap
+    ports:
+      - "8081:8080"
+    command: >
+      bash -c "airflow db migrate &&
+               airflow users create --username ${AIRFLOW_USERNAME} --password ${AIRFLOW_PASSWORD}
+               --firstname Admin --lastname User --role Admin --email admin@example.com || true &&
+               airflow webserver & airflow scheduler"
+    depends_on:
+      - kafka
+      - minio
+      - spark
+    networks:
+      - fmap-net
+
+  duckdb:
+    image: python:3.11-slim
+    container_name: fmap-duckdb
+    working_dir: /workspace
+    command: bash -c "pip install --no-cache-dir duckdb && tail -f /dev/null"
+    volumes:
+      - ./:/workspace
+    networks:
+      - fmap-net
+
+  metabase:
+    image: metabase/metabase:v0.49.13
+    container_name: fmap-metabase
+    ports:
+      - "3000:3000"
+    depends_on:
+      - duckdb
+    networks:
+      - fmap-net
+
+  # ── FastAPI backend ──────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: fmap-api
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+      - ./mlruns:/app/mlruns
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - fmap-net
+
+  # ── React frontend ────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fmap-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - api
+    networks:
+      - fmap-net
+
+networks:
+  fmap-net:
+    driver: bridge
+
+volumes:
+  minio_data:
